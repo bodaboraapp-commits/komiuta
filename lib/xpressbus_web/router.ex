@@ -86,7 +86,9 @@ defmodule XpressbusWeb.Router do
     get "/tour-packages/car/:slug", ListingController, :car_hire
     live "/tour-packages/events", ChyllzLive, :events
     get "/tour-packages/events/:slug", ListingController, :event
+    get "/walk-in/:token", WalkInController, :open
     live "/agent", AgentLive, :index
+    live "/agent/walk-in", AgentWalkInLive, :index
     get "/agent/google/start", AgentSessionController, :google_start
     get "/agent/google/complete", AgentSessionController, :google_complete
     get "/agent/login", AgentSessionController, :login

@@ -21,6 +21,7 @@ defmodule Xpressbus.Tickets.Ticket do
     field(:cancellation_reason, :string)
     field(:refund_amount, :integer)
     field(:refund_reference, :string)
+    field(:extras, :map, default: %{})
 
     belongs_to(:bus, Xpressbus.Bookings.Bus)
 
@@ -48,7 +49,8 @@ defmodule Xpressbus.Tickets.Ticket do
       :cancelled_at,
       :cancellation_reason,
       :refund_amount,
-      :refund_reference
+      :refund_reference,
+      :extras
     ])
     |> validate_required([:ticket_id, :from, :to, :travel_date, :company, :price, :seats])
     |> unique_constraint(:ticket_id)

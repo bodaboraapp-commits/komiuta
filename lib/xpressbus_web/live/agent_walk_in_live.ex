@@ -1,0 +1,65 @@
+defmodule XpressbusWeb.AgentWalkInLive do
+  use XpressbusWeb, :live_view
+
+  alias Xpressbus.{AgentDashboard, AgentWalkIn, Agents}
+  alias XpressbusWeb.QRCode
+
+  def mount(_params, session, socket) do
+    case Agents.get_application_with_bus_operator(session["agent_id"]) do
+      %{status: "approved"} = agent ->
+        operator = AgentDashboard.operator_for(agent)
+        buses = AgentWalkIn.upcoming_buses(agent)
+
+        {:ok,
+         socket
+         |> assign(:page_title, "KOMIUTA Agent — Walk-in booking QR")
+         |> assign(:page_robots, "noindex,nofollow")
+         |> assign(:agent, agent)
+         |> assign(:operator, operator)
+         |> assign(:buses, buses)
+         |> assign(:selected_bus, nil)
+         |> assign(:walkin_url, nil)
+         |> assign(:walkin_qr, nil)
+         |> assign(:expires_at, nil)}
+
+      _ ->
+        {:ok, redirect(socket, to: "/agent/login")}
+    end
+  end
+
+  def handle_event("select_trip", %{"id" => bus_id}, socket) do
+    case AgentWalkIn.find_bus(socket.assigns.agent, bus_id) do
+      nil ->
+        {:noreply, put_flash(socket, :error, "That trip is no longer available.")}
+
+      bus ->
+        token = AgentWalkIn.sign(socket.assigns.agent, bus)
+        url = AgentWalkIn.public_url(token)
+
+        {:noreply,
+         socket
+         |> assign(:selected_bus, bus)
+         |> assign(:walkin_url, url)
+         |> assign(:walkin_qr, QRCode.svg(url, aria_label: "Walk-in booking QR", size: 280))
+         |> assign(:expires_at, DateTime.add(DateTime.utc_now(), 48, :hour))}
+    end
+  end
+
+  def handle_event("close_qr", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(:selected_bus, nil)
+     |> assign(:walkin_url, nil)
+     |> assign(:walkin_qr, nil)
+     |> assign(:expires_at, nil)}
+  end
+
+  defp money(nil), do: "—"
+  defp money(value), do: to_string(value)
+
+  defp seats_left(%{seats: nil}), do: "Available"
+  defp seats_left(%{seats: seats}), do: to_string(seats)
+
+  defp format_date(%Date{} = date), do: Calendar.strftime(date, "%a, %d %b")
+  defp format_date(value), do: to_string(value)
+end

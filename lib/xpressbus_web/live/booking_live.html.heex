@@ -2136,6 +2136,43 @@
               </div>
 
               <div class="bg-white rounded-[2.5rem] p-5 md:p-8 border border-slate-100 shadow-sm">
+                <h3 class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-5">
+                  ADD EXTRAS
+                </h3>
+
+                <div id="booking-extras" class="space-y-2.5">
+                  <%= for extra <- @extras_options do %>
+                    <button
+                      type="button"
+                      id={"extra-#{extra.id}"}
+                      phx-click="toggle_extra"
+                      phx-value-extra={extra.id}
+                      class={[
+                        "flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition",
+                        extra.id in @selected_extras && "border-[#FF4C00] bg-orange-50/40",
+                        extra.id not in @selected_extras && "border-slate-100 hover:border-slate-300"
+                      ]}
+                    >
+                      <span class="flex min-w-0 items-start gap-3">
+                        <span class={[
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2",
+                          extra.id in @selected_extras && "border-[#FF4C00] bg-[#FF4C00] text-white",
+                          extra.id not in @selected_extras && "border-slate-200 text-transparent"
+                        ]}>
+                          <span class="material-symbols-outlined !text-[13px]">check</span>
+                        </span>
+                        <span>
+                          <span class="block text-xs font-black text-slate-900">{extra.label}</span>
+                          <span class="mt-0.5 block text-[10px] font-bold text-slate-400">{extra.hint}</span>
+                        </span>
+                      </span>
+                      <span class="shrink-0 text-xs font-black text-slate-900">+ KES {extra.price}</span>
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-[2.5rem] p-5 md:p-8 border border-slate-100 shadow-sm">
                 <h3 class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-8">
                   PAYMENT SUMMARY
                 </h3>
@@ -2166,6 +2203,13 @@
                         TAX ({@tax_rate_label}%)
                       </span>
                       <span class="text-sm font-black text-slate-900">KES {@tax_amount}</span>
+                    </div>
+                  <% end %>
+
+                  <%= if @extras_total > 0 do %>
+                    <div class="flex justify-between items-center text-[#FF4C00]">
+                      <span class="text-[10px] font-black uppercase tracking-widest">EXTRAS</span>
+                      <span class="text-sm font-black">KES {@extras_total}</span>
                     </div>
                   <% end %>
                 </div>

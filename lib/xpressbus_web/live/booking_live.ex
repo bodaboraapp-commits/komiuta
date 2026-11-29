@@ -10,6 +10,21 @@ defmodule XpressbusWeb.BookingLive do
   alias Xpressbus.Accounts
   alias Xpressbus.Integrations
   alias Xpressbus.Payments
+
+  @extras [
+    %{
+      id: "travel_insurance",
+      label: "Travel insurance",
+      price: 200,
+      hint: "Cover for unexpected trip changes."
+    },
+    %{
+      id: "extra_luggage",
+      label: "Extra luggage",
+      price: 300,
+      hint: "One additional checked bag."
+    }
+  ]
   alias Xpressbus.TicketAccess
   alias XpressbusWeb.Operators
   alias XpressbusWeb.SEO
@@ -143,6 +158,9 @@ defmodule XpressbusWeb.BookingLive do
      |> assign(:tax_amount, 0)
      |> assign(:pricing_settings, pricing_settings)
      |> assign(:final_price, 0)
+     |> assign(:extras_options, @extras)
+     |> assign(:selected_extras, [])
+     |> assign(:extras_total, 0)
      |> assign(:available_operators, [])
      |> assign(:available_seat_types, [])
      |> assign(:buses_map, %{})
@@ -943,6 +961,19 @@ defmodule XpressbusWeb.BookingLive do
     end
   end
 
+  def handle_event("toggle_extra", %{"extra" => extra_id}, socket) do
+    selected = socket.assigns.selected_extras
+
+    selected =
+      if extra_id in selected do
+        List.delete(selected, extra_id)
+      else
+        [extra_id | selected]
+      end
+
+    {:noreply, socket |> assign(:selected_extras, selected) |> update_pricing()}
+  end
+
   def handle_event("pay", _params, socket) do
     # Industrial Debug: Trace the form state
     form = socket.assigns.passenger_form
@@ -1053,6 +1084,7 @@ defmodule XpressbusWeb.BookingLive do
           amount: amount,
           user_id: user_id,
           type: trip_type,
+          extras: selected_extras_map(socket.assigns.selected_extras),
           # INDUSTRIAL INITIAL STATE
           status: "pending"
         }
@@ -1396,6 +1428,30 @@ defmodule XpressbusWeb.BookingLive do
     handle_search_params(socket, from, to, date, return_date)
   end
 
+  defp handle_results_params(
+         %{"from" => from, "to" => to, "date" => date, "bus_id" => bus_id},
+         socket
+       ) do
+    case Date.from_iso8601(to_string(date)) do
+      {:ok, valid_date} ->
+        {:noreply, socket} =
+          handle_search_params(socket, from, to, Date.to_string(valid_date), nil)
+
+        bus = restore_bus(socket, bus_id)
+
+        {:noreply,
+         socket
+         |> assign(:selected_bus, bus)
+         |> assign(:seat_drawer_open, true)
+         |> assign(:seat_layout, generate_seat_layout(Map.get(bus, :occupied_seats, []), bus))
+         |> assign(:selected_seats, [])
+         |> update_pricing()}
+
+      _ ->
+        {:noreply, assign(socket, :step, :search)}
+    end
+  end
+
   defp handle_results_params(%{"from" => from, "to" => to, "date" => date}, socket) do
     case Date.from_iso8601(to_string(date)) do
       {:ok, valid_date} ->
@@ -1509,6 +1565,8 @@ defmodule XpressbusWeb.BookingLive do
           tax_rate: settings.tax_rate
         )
 
+      extras_total = extras_total(socket.assigns.selected_extras)
+
       socket
       |> assign(:total_price, pricing.base_fare)
       |> assign(:discount_amount, pricing.discount)
@@ -1516,7 +1574,8 @@ defmodule XpressbusWeb.BookingLive do
       |> assign(:tax_rate, pricing.tax_rate)
       |> assign(:tax_rate_label, format_tax_rate(pricing.tax_rate))
       |> assign(:tax_amount, pricing.tax_amount)
-      |> assign(:final_price, pricing.final_price)
+      |> assign(:extras_total, extras_total)
+      |> assign(:final_price, pricing.final_price + extras_total)
     else
       socket
       |> assign(:total_price, 0)
@@ -1525,8 +1584,29 @@ defmodule XpressbusWeb.BookingLive do
       |> assign(:tax_rate, 0.0)
       |> assign(:tax_rate_label, "0")
       |> assign(:tax_amount, 0)
+      |> assign(:extras_total, 0)
       |> assign(:final_price, 0)
     end
+  end
+
+  defp extras_total(selected) do
+    selected
+    |> Enum.map(fn id ->
+      case Enum.find(@extras, &(&1.id == id)) do
+        %{price: price} -> price
+        _ -> 0
+      end
+    end)
+    |> Enum.sum()
+  end
+
+  defp selected_extras_map(selected) do
+    Enum.reduce(selected, %{}, fn id, acc ->
+      case Enum.find(@extras, &(&1.id == id)) do
+        %{price: price} -> Map.put(acc, id, price)
+        _ -> acc
+      end
+    end)
   end
 
   defp format_tax_rate(rate) do

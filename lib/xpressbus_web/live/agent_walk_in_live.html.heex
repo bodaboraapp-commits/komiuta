@@ -1,0 +1,93 @@
+<Layouts.app flash={@flash}>
+  <div class="min-h-screen bg-[#f8fafc] font-sans text-slate-900">
+    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+      <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <a href="/agent/dashboard" class="flex items-center gap-2.5">
+          <img src="/images/logo_brand.png" alt="KOMIUTA" width="132" height="36" class="h-8 w-auto" />
+          <span class="hidden h-7 w-px bg-slate-200 sm:block"></span>
+          <span class="hidden text-[10px] font-black uppercase tracking-[0.3em] text-[#FF4C00] sm:block">Agent App</span>
+        </a>
+        <a href="/agent/dashboard" class="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[10px] font-black uppercase tracking-widest text-slate-500 transition hover:border-slate-300 hover:text-slate-700">
+          Dashboard
+        </a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-4xl px-4 py-7 sm:px-6 md:py-10">
+      <div class="flex flex-col gap-2">
+        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-[#FF4C00]">Walk-in tickets</p>
+        <h1 class="text-3xl font-black tracking-tight md:text-4xl">Show a QR. Sell a seat.</h1>
+        <p class="max-w-xl text-sm font-bold leading-relaxed text-slate-500">
+          Pick an upcoming {if @operator, do: @operator.name, else: "partner"} trip. The customer scans it, chooses a seat, adds extras and pays in the normal KOMIUTA flow.
+        </p>
+      </div>
+
+      <%= if Enum.empty?(@buses) do %>
+        <div id="walk-in-empty" class="mt-8 rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center">
+          <span class="material-symbols-outlined !text-4xl text-slate-200">qr_code_2</span>
+          <p class="mt-3 text-sm font-black text-slate-600">No upcoming trips</p>
+          <p class="mt-1 text-xs font-bold text-slate-400">Trips appear here when your partner has scheduled departures.</p>
+        </div>
+      <% else %>
+        <div id="walk-in-trips" class="mt-7 space-y-3">
+          <%= for {date, trips} <- Enum.group_by(@buses, & &1.travel_date) do %>
+            <p class="pt-2 text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">{format_date(date)}</p>
+            <div class="space-y-2.5">
+              <div :for={bus <- trips} id={"walk-in-trip-#{bus.id}"} class="flex flex-col gap-3 rounded-3xl border border-slate-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-black text-slate-900">{bus.from} → {bus.to}</p>
+                    <span class="rounded-full bg-slate-50 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-slate-500">{bus.departure}</span>
+                  </div>
+                  <p class="mt-1 text-[11px] font-bold text-slate-400">{bus.company} · {seats_left(bus)} · {money(bus.price)}</p>
+                </div>
+                <button
+                  type="button"
+                  id={"walk-in-show-#{bus.id}"}
+                  phx-click="select_trip"
+                  phx-value-id={bus.id}
+                  class="shrink-0 rounded-full bg-slate-900 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-black"
+                >
+                  Show booking QR
+                </button>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </main>
+  </div>
+
+  <div :if={@selected_bus} class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-labelledby="walk-in-qr-title" class="w-full max-w-md rounded-[2rem] bg-white p-6 shadow-2xl sm:p-8">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-black uppercase tracking-[0.25em] text-[#FF4C00]">Walk-in booking</p>
+          <h2 id="walk-in-qr-title" class="mt-1 text-2xl font-black tracking-tight text-slate-900">{@selected_bus.from} → {@selected_bus.to}</h2>
+          <p class="mt-1 text-xs font-bold text-slate-400">{format_date(@selected_bus.travel_date)} · {@selected_bus.departure} · {@selected_bus.company}</p>
+        </div>
+        <button phx-click="close_qr" aria-label="Close walk-in QR" class="rounded-full border border-slate-200 p-2 text-slate-400 hover:text-slate-700">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div id="walk-in-qr" class="mx-auto mt-6 w-fit rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm">
+        {@walkin_qr}
+      </div>
+
+      <p class="mt-5 text-center text-xs font-bold leading-relaxed text-slate-500">
+        Ask the customer to scan with their phone camera. They choose a seat, add extras and pay securely.
+      </p>
+
+      <div class="mt-5 rounded-2xl bg-slate-50 p-3">
+        <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Or share this link</p>
+        <p id="walk-in-url" class="mt-1 break-all font-mono text-[11px] font-bold text-slate-700">{@walkin_url}</p>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between text-[10px] font-bold text-slate-400">
+        <span>Expires {Calendar.strftime(@expires_at, "%d %b, %H:%M")}</span>
+        <button phx-click="close_qr" class="font-black uppercase tracking-widest text-slate-900">Done</button>
+      </div>
+    </div>
+  </div>
+</Layouts.app>
