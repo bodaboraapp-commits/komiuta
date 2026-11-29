@@ -66,7 +66,8 @@ defmodule Xpressbus.TripItineraryTest do
 
     assert itinerary.recommendation_errors == %{
              hotels: :generation_deadline,
-             restaurants: :generation_deadline
+             restaurants: :generation_deadline,
+             attractions: :generation_deadline
            }
   end
 
@@ -95,7 +96,85 @@ defmodule Xpressbus.TripItineraryTest do
 
     assert refreshed.recommendation_errors == %{
              hotels: :not_configured,
-             restaurants: :not_configured
+             restaurants: :not_configured,
+             attractions: :not_configured
            }
+  end
+
+  test "localises the write-up and day plan with Google attractions" do
+    attractions =
+      for {name, rating, reviews} <- [
+            {"Watamu Marine National Park", 4.5, 2346},
+            {"Mida Creek", 4.5, 99},
+            {"Gede Ruins", 4.5, 1358},
+            {"Watamu Snake Farm", 4.5, 420},
+            {"Blue Bay Beach Watamu", 4.4, 91},
+            {"Captain Sammy Dhow Boat", 4.9, 39}
+          ] do
+        %{
+          name: name,
+          address: "#{name}, Watamu, Kenya",
+          rating: rating,
+          reviews: reviews,
+          image: nil,
+          image_proxy: "/places/photo?ref=#{URI.encode_www_form(name)}",
+          maps_url: "https://www.google.com/maps/search/?api=1&query=#{URI.encode_www_form(name)}"
+        }
+      end
+
+    recommendations = %{
+      hotels: [
+        %{
+          name: "Hemingways Watamu",
+          address: "Watamu, Kenya",
+          rating: 4.6,
+          reviews: 1428,
+          image: nil,
+          maps_url: "https://www.google.com/maps"
+        }
+      ],
+      hotel_source: :google_maps,
+      restaurants: [
+        %{
+          name: "Nakupenda Italian Restaurant",
+          address: "Watamu Beach Road, Watamu",
+          rating: 4.8,
+          reviews: 201,
+          image: nil,
+          maps_url: "https://www.google.com/maps"
+        }
+      ],
+      restaurant_source: :google_maps,
+      attractions: attractions,
+      attraction_source: :google_maps,
+      errors: %{}
+    }
+
+    trip =
+      trip(%{
+        destination: "Watamu",
+        country: "Kenya",
+        latitude: 3.3667,
+        longitude: 40.0167,
+        start_date: ~D[2026-12-01],
+        end_date: ~D[2026-12-03],
+        preferences: ["Adventure Travel", "Beach Vacations"],
+        budget: "balanced"
+      })
+
+    itinerary =
+      TripItinerary.generate(trip,
+        live_places: false,
+        recommendations_override: recommendations
+      )
+
+    assert itinerary.attractions == attractions
+    assert itinerary.overview =~ "Watamu Marine National Park"
+    assert itinerary.hotel =~ "Watamu Marine National Park"
+    assert itinerary.food =~ "Nakupenda Italian Restaurant"
+    assert itinerary.days != []
+    assert Enum.any?(itinerary.days, &(&1.morning =~ "Watamu Marine National Park"))
+    assert Enum.any?(itinerary.days, &(&1.lunch =~ "Nakupenda Italian Restaurant"))
+    assert Enum.any?(itinerary.days, &(&1.afternoon =~ "Mida Creek"))
   end
 end

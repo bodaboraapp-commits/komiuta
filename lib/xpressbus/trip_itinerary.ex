@@ -303,7 +303,8 @@ defmodule Xpressbus.TripItinerary do
     {map_embed_url, map_link, map_attribution, map_source} = map_data(city, trip)
 
     recommendations =
-      recommendations(trip, city, Keyword.get(opts, :live_places, true))
+      Keyword.get(opts, :recommendations_override) ||
+        recommendations(trip, city, Keyword.get(opts, :live_places, true))
 
     %{
       title: title(trip),
@@ -318,11 +319,14 @@ defmodule Xpressbus.TripItinerary do
       restaurants: recommendations.restaurants,
       restaurant_source: recommendations.restaurant_source,
       restaurants_search_url: GooglePlaces.search_url(city, :restaurants),
+      attractions: recommendations.attractions,
+      attraction_source: recommendations.attraction_source,
+      attractions_search_url: GooglePlaces.search_url(city, :attractions),
       recommendation_errors: recommendations.errors,
-      overview: overview(trip, moscow?),
-      hotel: hotel_recommendation(trip, moscow?),
-      food: food_recommendation(trip, moscow?),
-      days: days(trip, moscow?),
+      overview: overview(trip, moscow?, recommendations),
+      hotel: hotel_recommendation(trip, moscow?, recommendations),
+      food: food_recommendation(trip, moscow?, recommendations),
+      days: days(trip, moscow?, recommendations),
       notes: notes(trip, moscow?)
     }
   end
@@ -335,15 +339,24 @@ defmodule Xpressbus.TripItinerary do
   """
   def refresh_recommendations(trip, itinerary) do
     recommendations = recommendations(trip, itinerary.city, true)
+    moscow? = moscow?(trip)
 
     # Map.merge (not %{itinerary | ...}) because old saved itineraries were
-    # persisted before `recommendation_errors` existed and must still refresh.
+    # persisted before `recommendation_errors` / `attractions` existed and must
+    # still refresh. Retrying live results also re-localises the write-up and
+    # day plan with the places Google just returned.
     Map.merge(itinerary, %{
       hotels: recommendations.hotels,
       hotel_source: recommendations.hotel_source,
       restaurants: recommendations.restaurants,
       restaurant_source: recommendations.restaurant_source,
-      recommendation_errors: recommendations.errors
+      attractions: recommendations.attractions,
+      attraction_source: recommendations.attraction_source,
+      recommendation_errors: recommendations.errors,
+      overview: overview(trip, moscow?, recommendations),
+      hotel: hotel_recommendation(trip, moscow?, recommendations),
+      food: food_recommendation(trip, moscow?, recommendations),
+      days: days(trip, moscow?, recommendations)
     })
   end
 
@@ -483,7 +496,7 @@ defmodule Xpressbus.TripItinerary do
     end
   end
 
-  defp overview(trip, true) do
+  defp overview(trip, true, _recommendations) do
     duration = day_count(trip)
 
     """
@@ -499,21 +512,34 @@ defmodule Xpressbus.TripItinerary do
     """
   end
 
-  defp overview(trip, false) do
+  defp overview(trip, false, recommendations) do
     duration = day_count(trip)
 
-    """
-    Discover #{destination(trip)} on a #{duration}-day #{budget_title(trip) |> String.downcase()} escape \
-    crafted for #{party_label(trip)}. This itinerary combines the city's signature landmarks, authentic \
-    local culture and carefully chosen food and stay recommendations around your love of \
-    #{preferences_label(trip)}. Each day balances guided exploration with free time to relax, so the trip \
-    feels rich without being rushed. From your arrival transfer to the final dinner, everything is arranged \
-    around #{budget_descriptor(trip)}, with memorable stops for art, nature, shopping and local life along \
-    the way.
-    """
+    highlights = attraction_names(recommendations, 3)
+
+    if highlights != [] do
+      """
+      Discover #{destination(trip)} on a #{duration}-day #{budget_title(trip) |> String.downcase()} escape \
+      crafted for #{party_label(trip)}. The plan is built around #{named_list(highlights)} — the places \
+      Google reviewers rank highest in #{destination(trip)} — alongside #{restaurant_phrase(recommendations)} \
+      and a well-located stay. Each day pairs a headline attraction with local food, free time and your love \
+      of #{preferences_label(trip)}, so the trip feels specific to #{destination(trip)} without being rushed. \
+      From the first arrival stop to the final dinner, everything follows #{budget_descriptor(trip)}.
+      """
+    else
+      """
+      Discover #{destination(trip)} on a #{duration}-day #{budget_title(trip) |> String.downcase()} escape \
+      crafted for #{party_label(trip)}. This itinerary combines the city's signature landmarks, authentic \
+      local culture and carefully chosen food and stay recommendations around your love of \
+      #{preferences_label(trip)}. Each day balances guided exploration with free time to relax, so the trip \
+      feels rich without being rushed. From your arrival transfer to the final dinner, everything is arranged \
+      around #{budget_descriptor(trip)}, with memorable stops for art, nature, shopping and local life along \
+      the way.
+      """
+    end
   end
 
-  defp hotel_recommendation(trip, true) do
+  defp hotel_recommendation(trip, true, _recommendations) do
     """
     For a luxury trip to Moscow, select a hotel in the heart of the city, particularly near Red Square or \
     the Tverskaya Street area. This strategic location offers unparalleled access to major attractions, \
@@ -527,18 +553,30 @@ defmodule Xpressbus.TripItinerary do
     """
   end
 
-  defp hotel_recommendation(trip, false) do
-    """
-    Choose a stay in a central, well-connected neighbourhood of #{destination(trip)}, close to the \
-    attractions that matter most for #{preferences_label(trip)}. For #{budget_descriptor(trip)}, look for \
-    properties with strong guest reviews, easy access to public transport or private transfers, and \
-    thoughtful amenities such as breakfast, reliable Wi-Fi and flexible check-in. Booking early often \
-    unlocks better rooms and rates, particularly around local holidays and peak travel periods. A well-located \
-    base keeps transfers short and leaves more time for exploring.
-    """
+  defp hotel_recommendation(trip, false, recommendations) do
+    highlights = attraction_names(recommendations, 2)
+
+    if highlights != [] do
+      """
+      Choose a stay within easy reach of #{named_list(highlights)} so transfers stay short and mornings \
+      start without a rush. Those are among #{destination(trip)}'s best-reviewed places, so a base near \
+      them also puts you close to the restaurants and local life recommended below. For \
+      #{budget_descriptor(trip)}, prioritise properties with strong guest reviews, breakfast, reliable Wi-Fi \
+      and flexible check-in, and book early around local holidays and peak periods.
+      """
+    else
+      """
+      Choose a stay in a central, well-connected neighbourhood of #{destination(trip)}, close to the \
+      attractions that matter most for #{preferences_label(trip)}. For #{budget_descriptor(trip)}, look for \
+      properties with strong guest reviews, easy access to public transport or private transfers, and \
+      thoughtful amenities such as breakfast, reliable Wi-Fi and flexible check-in. Booking early often \
+      unlocks better rooms and rates, particularly around local holidays and peak travel periods. A well-located \
+      base keeps transfers short and leaves more time for exploring.
+      """
+    end
   end
 
-  defp food_recommendation(_trip, true) do
+  defp food_recommendation(_trip, true, _recommendations) do
     """
     Moscow's culinary scene is a delightful blend of traditional Russian flavours and international gourmet \
     experiences, perfect for food-tourism enthusiasts. Start with classic dishes such as 'Borscht', a vibrant \
@@ -554,15 +592,27 @@ defmodule Xpressbus.TripItinerary do
     """
   end
 
-  defp food_recommendation(trip, false) do
-    """
-    #{destination(trip)} has a rich food scene that rewards travellers who explore beyond the obvious. \
-    Seek out neighbourhood restaurants and markets that showcase regional ingredients and family recipes, \
-    then balance them with contemporary dining for #{budget_descriptor(trip)}. Your preferences for \
-    #{preferences_label(trip)} are a great guide: ask your hotel concierge or local hosts for the dishes, \
-    cafés and food streets they recommend. Reserve popular tables in advance and leave room for spontaneous \
-    stops — the best meals are often the ones you discover while wandering.
-    """
+  defp food_recommendation(trip, false, recommendations) do
+    restaurants = restaurant_names(recommendations, 3)
+
+    if restaurants != [] do
+      """
+      #{destination(trip)} rewards travellers who eat where locals eat. Google reviewers rate \
+      #{named_list(restaurants)} highly — use them as anchors for lunch or dinner, then fill the gaps with \
+      markets, cafés and street food you discover between attractions. For #{budget_descriptor(trip)}, mix \
+      one special meal with casual local spots, reserve popular tables ahead and keep room for spontaneous \
+      stops. Your preferences for #{preferences_label(trip)} are a useful guide when choosing between menus.
+      """
+    else
+      """
+      #{destination(trip)} has a rich food scene that rewards travellers who explore beyond the obvious. \
+      Seek out neighbourhood restaurants and markets that showcase regional ingredients and family recipes, \
+      then balance them with contemporary dining for #{budget_descriptor(trip)}. Your preferences for \
+      #{preferences_label(trip)} are a great guide: ask your hotel concierge or local hosts for the dishes, \
+      cafés and food streets they recommend. Reserve popular tables in advance and leave room for spontaneous \
+      stops — the best meals are often the ones you discover while wandering.
+      """
+    end
   end
 
   defp recommendations(trip, city, false) do
@@ -573,16 +623,22 @@ defmodule Xpressbus.TripItinerary do
       hotel_source: :curated,
       restaurants: fallback_places(trip, city, :restaurants),
       restaurant_source: :curated,
-      errors: %{hotels: :generation_deadline, restaurants: :generation_deadline}
+      attractions: [],
+      attraction_source: :curated,
+      errors: %{
+        hotels: :generation_deadline,
+        restaurants: :generation_deadline,
+        attractions: :generation_deadline
+      }
     }
   end
 
   defp recommendations(trip, city, true) do
     results =
-      [{:hotels, 4}, {:restaurants, 8}]
+      [{:hotels, 4}, {:restaurants, 8}, {:attractions, 12}]
       |> Task.async_stream(
         fn {category, limit} -> {category, places_or_fallback(trip, city, category, limit)} end,
-        max_concurrency: 2,
+        max_concurrency: 3,
         timeout: 5_000,
         on_timeout: :kill_task
       )
@@ -601,16 +657,22 @@ defmodule Xpressbus.TripItinerary do
         :timeout
       })
 
+    {attractions, attraction_source, attraction_error} =
+      Map.get(results, :attractions, {[], :curated, :timeout})
+
     errors =
       %{}
       |> put_recommendation_error(:hotels, hotel_error)
       |> put_recommendation_error(:restaurants, restaurant_error)
+      |> put_recommendation_error(:attractions, attraction_error)
 
     %{
       hotels: hotels,
       hotel_source: hotel_source,
       restaurants: restaurants,
       restaurant_source: restaurant_source,
+      attractions: attractions,
+      attraction_source: attraction_source,
       errors: errors
     }
   end
@@ -636,6 +698,8 @@ defmodule Xpressbus.TripItinerary do
         {fallback_places(trip, city, category), :curated, :no_results}
     end
   end
+
+  defp fallback_places(_trip, _city, :attractions), do: []
 
   defp fallback_places(trip, city, :hotels) do
     key =
@@ -715,7 +779,7 @@ defmodule Xpressbus.TripItinerary do
     end)
   end
 
-  defp days(trip, moscow?) do
+  defp days(trip, moscow?, recommendations) do
     start_date = trip.start_date || Date.utc_today()
     count = day_count(trip) |> min(6)
 
@@ -735,25 +799,179 @@ defmodule Xpressbus.TripItinerary do
         }
       end
     else
-      for index <- 0..(count - 1) do
-        date = Date.add(start_date, index)
-        destination = destination(trip)
-
-        %{
-          date: Calendar.strftime(date, "%A, %b %d"),
-          title: generic_day_title(index),
-          morning:
-            "Start the day with breakfast and a relaxed introduction to #{destination}. Your host will help you plan the route around #{preferences_label(trip)}.",
-          lunch:
-            "Stop at a well-reviewed local restaurant for a lunch that reflects the region's flavours and your #{budget_descriptor(trip)}.",
-          afternoon:
-            "Explore #{destination}'s highlights with time for the experiences you enjoy most. Keep the pace comfortable and leave room to discover something unexpected.",
-          evening:
-            "Wind down with a scenic walk or a quiet drink, then enjoy an evening activity chosen to match your travel style.",
-          dinner:
-            "End the day with dinner at a recommended restaurant, savouring local specialities in a relaxed setting."
-        }
+      if attractions = Map.get(recommendations, :attractions, []) do
+        if attractions == [] do
+          generic_days(trip, count, start_date)
+        else
+          localized_days(trip, attractions, recommendations, count, start_date)
+        end
+      else
+        generic_days(trip, count, start_date)
       end
+    end
+  end
+
+  defp generic_days(trip, count, start_date) do
+    for index <- 0..(count - 1) do
+      date = Date.add(start_date, index)
+      destination = destination(trip)
+
+      %{
+        date: Calendar.strftime(date, "%A, %b %d"),
+        title: generic_day_title(index),
+        morning:
+          "Start the day with breakfast and a relaxed introduction to #{destination}. Your host will help you plan the route around #{preferences_label(trip)}.",
+        lunch:
+          "Stop at a well-reviewed local restaurant for a lunch that reflects the region's flavours and your #{budget_descriptor(trip)}.",
+        afternoon:
+          "Explore #{destination}'s highlights with time for the experiences you enjoy most. Keep the pace comfortable and leave room to discover something unexpected.",
+        evening:
+          "Wind down with a scenic walk or a quiet drink, then enjoy an evening activity chosen to match your travel style.",
+        dinner:
+          "End the day with dinner at a recommended restaurant, savouring local specialities in a relaxed setting."
+      }
+    end
+  end
+
+  defp localized_days(trip, attractions, recommendations, count, start_date) do
+    destination = destination(trip)
+    restaurants = Map.get(recommendations, :restaurants, [])
+
+    for index <- 0..(count - 1) do
+      date = Date.add(start_date, index)
+      first = cycle(attractions, index * 2)
+      second = cycle(attractions, index * 2 + 1)
+      third = cycle(attractions, index * 2 + 2)
+      lunch_place = cycle(restaurants, index)
+      dinner_place = cycle(restaurants, index + 1)
+
+      %{
+        date: Calendar.strftime(date, "%A, %b %d"),
+        title: localized_day_title(index, first, second),
+        morning: morning_copy(index, first, destination),
+        lunch: lunch_copy(lunch_place, destination),
+        afternoon: afternoon_copy(second, destination),
+        evening: evening_copy(third, destination),
+        dinner: dinner_copy(dinner_place)
+      }
+    end
+  end
+
+  defp cycle([], _index), do: nil
+
+  defp cycle(list, index) do
+    Enum.at(list, rem(index, length(list)))
+  end
+
+  defp localized_day_title(0, first, _second) do
+    "Arrival & #{short_name(first)}"
+  end
+
+  defp localized_day_title(_index, first, second) do
+    "#{short_name(first)} & #{short_name(second)}"
+  end
+
+  defp short_name(nil), do: "Local highlights"
+
+  defp short_name(%{name: name}) when is_binary(name) do
+    name |> String.replace(~r/\s+/, " ") |> String.slice(0, 38)
+  end
+
+  defp short_name(_place), do: "Local highlights"
+
+  defp morning_copy(0, first, destination) do
+    "Arrive in #{destination}, settle into your stay and ease in with breakfast. Your first stop is \
+    #{attraction_label(first)} — the best-reviewed introduction to #{destination}."
+  end
+
+  defp morning_copy(_index, first, _destination) do
+    "Start the day at #{attraction_label(first)}. Arrive early to beat the crowds and give yourself \
+    time to explore properly before lunch."
+  end
+
+  defp afternoon_copy(place, destination) do
+    "Spend the afternoon at #{attraction_label(place)}. It is one of the places Google reviewers \
+    rank highest in #{destination}, so allow a relaxed couple of hours."
+  end
+
+  defp evening_copy(nil, destination),
+    do: "Wind down with a quiet walk through #{destination}, then stop for a drink with a view."
+
+  defp evening_copy(place, destination) do
+    "Catch the late light at #{attraction_label(place)}, then wind down with a quiet walk through \
+    #{destination}."
+  end
+
+  defp lunch_copy(nil, destination) do
+    "Stop for lunch at a well-reviewed local restaurant and ask for the #{destination} speciality."
+  end
+
+  defp lunch_copy(place, _destination) do
+    "Break for lunch at #{restaurant_label(place)} — a Google-rated local favourite."
+  end
+
+  defp dinner_copy(nil),
+    do:
+      "End the day with dinner at a recommended restaurant, savouring local specialities in a relaxed setting."
+
+  defp dinner_copy(place) do
+    "Close the day with dinner at #{restaurant_label(place)}, a highly rated table in the area."
+  end
+
+  defp attraction_label(nil), do: "a top-rated local attraction"
+
+  defp attraction_label(%{name: name, rating: rating, reviews: reviews})
+       when is_binary(name) and is_number(rating) do
+    "#{name} (#{rating}★ from #{reviews} Google reviews)"
+  end
+
+  defp attraction_label(%{name: name}) when is_binary(name), do: name
+
+  defp restaurant_label(%{name: name, rating: rating, reviews: reviews})
+       when is_binary(name) and is_number(rating) do
+    "#{name} (#{rating}★ from #{reviews} Google reviews)"
+  end
+
+  defp restaurant_label(%{name: name}) when is_binary(name), do: name
+
+  defp restaurant_label(_place), do: "a recommended local restaurant"
+
+  defp attraction_names(recommendations, limit) do
+    recommendations
+    |> Map.get(:attractions, [])
+    |> Enum.map(& &1.name)
+    |> Enum.reject(&(is_nil(&1) or &1 == ""))
+    |> Enum.uniq()
+    |> Enum.take(limit)
+  end
+
+  defp restaurant_names(recommendations, limit) do
+    recommendations
+    |> Map.get(:restaurants, [])
+    |> Enum.map(& &1.name)
+    |> Enum.reject(&(is_nil(&1) or &1 == ""))
+    |> Enum.uniq()
+    |> Enum.take(limit)
+  end
+
+  defp restaurant_phrase(recommendations) do
+    case restaurant_names(recommendations, 2) do
+      [] -> "local restaurants worth planning around"
+      names -> "top-rated tables such as #{named_list(names)}"
+    end
+  end
+
+  defp named_list(names) do
+    case names do
+      [] ->
+        ""
+
+      [name] ->
+        name
+
+      names ->
+        {last, rest} = List.pop_at(names, -1)
+        Enum.join(rest, ", ") <> " and " <> last
     end
   end
 

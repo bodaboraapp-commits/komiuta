@@ -31,11 +31,22 @@ defmodule Xpressbus.GooglePlaces do
     "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=600&q=80"
   ]
 
-  @included_types %{hotels: "lodging", restaurants: "restaurant"}
+  @included_types %{
+    hotels: "lodging",
+    restaurants: "restaurant",
+    attractions: "tourist_attraction"
+  }
 
   @hotel_types ~w(lodging hotel resort_hotel guest_house motel bed_and_breakfast inn extended_stay_hotel campground hostel cottage farmstay)
 
   @restaurant_types ~w(restaurant cafe bar bakery meal_takeaway meal_delivery coffee_shop food_court ice_cream_shop sandwich_shop)
+
+  @attraction_types ~w(
+    tourist_attraction museum park beach hiking_area historical_landmark historical_place
+    observation_deck zoo aquarium art_gallery amusement_park national_park nature_preserve
+    scenic_spot wildlife_park botanical_garden garden monument cultural_center marina
+    water_park castle tour_agency adventure_sports_center
+  )
 
   @doc """
   Returns up to `limit` places ranked by Google rating and review volume.
@@ -53,7 +64,8 @@ defmodule Xpressbus.GooglePlaces do
     {:error, :missing_destination}
   end
 
-  def recommendations(city, category, limit, opts) when category in [:hotels, :restaurants] do
+  def recommendations(city, category, limit, opts)
+      when category in [:hotels, :restaurants, :attractions] do
     latitude = Keyword.get(opts, :latitude)
     longitude = Keyword.get(opts, :longitude)
     cache_key = {category, String.downcase(city), latitude, longitude}
@@ -86,6 +98,7 @@ defmodule Xpressbus.GooglePlaces do
       case category do
         :hotels -> "best hotels and accommodation in #{city}"
         :restaurants -> "best restaurants in #{city}"
+        :attractions -> "top attractions and things to do in #{city}"
       end
 
     "https://www.google.com/maps/search/?api=1&query=" <> URI.encode_www_form(query)
@@ -120,15 +133,17 @@ defmodule Xpressbus.GooglePlaces do
   defp query(city, :hotels), do: "best hotels and accommodation in #{city}"
   defp query(city, :restaurants), do: "best restaurants in #{city}"
 
+  defp query(city, :attractions),
+    do: "top attractions and things to do in #{city} including tours and local experiences"
+
   defp search_text(key, text_query, category, opts) do
     request_body =
       %{
         textQuery: text_query,
         maxResultCount: 10,
-        languageCode: "en",
-        includedType: Map.fetch!(@included_types, category),
-        strictTypeFiltering: true
+        languageCode: "en"
       }
+      |> maybe_put_type_filter(category)
       |> put_location_bias(opts)
 
     request = [
@@ -158,6 +173,15 @@ defmodule Xpressbus.GooglePlaces do
     end
   end
 
+  defp maybe_put_type_filter(body, :attractions), do: body
+
+  defp maybe_put_type_filter(body, category) do
+    Map.merge(body, %{
+      includedType: Map.fetch!(@included_types, category),
+      strictTypeFiltering: true
+    })
+  end
+
   defp put_location_bias(body, opts) do
     latitude = Keyword.get(opts, :latitude)
     longitude = Keyword.get(opts, :longitude)
@@ -176,7 +200,14 @@ defmodule Xpressbus.GooglePlaces do
 
   defp type_matches?(place, category) do
     types = Map.get(place, :types, [])
-    allowed = if category == :hotels, do: @hotel_types, else: @restaurant_types
+
+    allowed =
+      case category do
+        :hotels -> @hotel_types
+        :restaurants -> @restaurant_types
+        :attractions -> @attraction_types
+      end
+
     types == [] or Enum.any?(types, &(&1 in allowed))
   end
 
