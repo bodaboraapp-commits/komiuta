@@ -1,6 +1,8 @@
 defmodule XpressbusWeb.TravelAssistantGroundedTest do
   use Xpressbus.DataCase, async: false
 
+  import Xpressbus.CatalogueFixtures
+
   alias Xpressbus.TravelAssistant
 
   setup do
@@ -45,6 +47,45 @@ defmodule XpressbusWeb.TravelAssistantGroundedTest do
     assert reply.text =~ "/tickets"
     assert reply.confidence == 0.94
     assert reply.citations == ["S2", "S3"]
+  end
+
+  test "AI replies keep the catalogue cards, images and clickable links" do
+    configure_ai()
+
+    hotel =
+      hotel_fixture(%{
+        name: "AI Card Hotel",
+        location: "Diani",
+        price_per_night: "6500",
+        rating: "4.7"
+      })
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.json(conn, %{
+        "choices" => [
+          %{
+            "message" => %{
+              "content" =>
+                ~s({"answer":"Here are a few stays [S1].","confidence":0.9,"sources":["S1"]})
+            }
+          }
+        ]
+      })
+    end)
+
+    reply =
+      TravelAssistant.respond(
+        "chat",
+        "Best hotels in Diani",
+        [],
+        TravelAssistant.context()
+      )
+
+    assert reply.source == :ai
+    card = Enum.find(reply.cards, &(&1.title == hotel.name))
+    assert card, "expected the matching catalogue card"
+    assert card.image =~ "/images/"
+    assert card.href =~ "/tour-packages/hotels"
   end
 
   test "rejects an invented price and falls back to the local guide" do

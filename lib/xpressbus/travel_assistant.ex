@@ -83,7 +83,7 @@ defmodule Xpressbus.TravelAssistant do
       Keyword.get(opts, :use_ai, true) and tab in ["chat", "food"] and provider_configured?() ->
         case grounded_ai_reply(tab, prompt, history, context, opts) do
           {:ok, reply} ->
-            reply
+            attach_local_context(reply, local)
 
           {:error, reason} ->
             log_ai_fallback(reason)
@@ -186,9 +186,14 @@ defmodule Xpressbus.TravelAssistant do
           Prompt.lens_message(caption, data_url, context)
         ]
 
+        local = Local.photo_reply(caption, context)
+
         case ai_vision(messages, opts) do
-          {:ok, text} -> %{text: text, cards: [], action: nil, source: :ai}
-          {:error, _reason} -> local_photo_reply(caption, context)
+          {:ok, text} ->
+            attach_local_context(%{text: text, cards: [], action: nil, source: :ai}, local)
+
+          {:error, _reason} ->
+            local_photo_reply(caption, context)
         end
 
       true ->
@@ -436,6 +441,20 @@ defmodule Xpressbus.TravelAssistant do
     else
       _other -> nil
     end
+  end
+
+  # Match the model answer with the same catalogue cards and next action the
+  # deterministic guide would show. This restores the images and clickable
+  # catalogue links that travellers see in local mode.
+  defp attach_local_context(reply, local) do
+    cards =
+      local
+      |> Map.get(:cards, [])
+      |> List.wrap()
+      |> Enum.reject(&is_nil/1)
+      |> Enum.take(3)
+
+    %{reply | cards: cards, action: reply.action || Map.get(local, :action)}
   end
 
   defp local_reply(reply, opts \\ []) do
