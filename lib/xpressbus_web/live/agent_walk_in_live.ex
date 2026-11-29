@@ -5,7 +5,15 @@ defmodule XpressbusWeb.AgentWalkInLive do
   alias XpressbusWeb.QRCode
 
   def mount(_params, session, socket) do
-    case Agents.get_application_with_bus_operator(session["agent_id"]) do
+    if is_nil(session["agent_id"]) do
+      {:ok, redirect(socket, to: "/agent/login")}
+    else
+      mount_agent(session["agent_id"], socket)
+    end
+  end
+
+  defp mount_agent(agent_id, socket) do
+    case Agents.get_application_with_bus_operator(agent_id) do
       %{status: "approved"} = agent ->
         operator = AgentDashboard.operator_for(agent)
         buses = AgentWalkIn.upcoming_buses(agent)

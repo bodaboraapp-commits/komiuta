@@ -102,4 +102,10 @@ defmodule XpressbusWeb.AgentWalkInTest do
     assert redirected.status in [302, 303]
     assert redirected |> get_resp_header("location") |> hd() == "/"
   end
+
+  test "unauthenticated visitors are redirected to agent login", %{conn: conn} do
+    conn = get(conn, "/agent/walk-in")
+    assert conn.status in [302, 303]
+    assert conn |> get_resp_header("location") |> hd() == "/agent/login"
+  end
 end
