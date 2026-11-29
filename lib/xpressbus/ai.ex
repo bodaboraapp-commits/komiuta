@@ -142,6 +142,9 @@ defmodule Xpressbus.AI do
 
     * `:model` — override the configured model
     * `:api_key`, `:base_url`, `:timeout`, `:max_tokens`, `:temperature`
+    * `:max_attempts` — retries for 429/5xx/timeouts (default 1)
+    * `:response_format` — e.g. `%{"type" => "json_object"}`
+    * `:top_p`, `:seed`, `:extra_body` — optional provider parameters
     * `:req_options` — extra `Req` options, used by tests to inject a stub plug
   """
   def chat(messages, opts \\ []) when is_list(messages) do
@@ -161,9 +164,49 @@ defmodule Xpressbus.AI do
         {:error, :not_configured}
 
       true ->
-        request(config, api_key, base_url, model, messages, opts)
+        attempts = max(Keyword.get(opts, :max_attempts, 1), 1)
+        request_with_attempts(config, api_key, base_url, model, messages, opts, attempts)
     end
   end
+
+  @doc """
+  Calls the provider and decodes a JSON object from the reply.
+
+  Returns `{:ok, map}` when the model returned a JSON object, otherwise
+  `{:error, :invalid_json}`. The assistant still falls back to its verifier's
+  plain-text compatibility path when a model ignores the JSON contract.
+  """
+  def chat_json(messages, opts \\ []) when is_list(messages) do
+    opts = Keyword.put_new(opts, :response_format, %{"type" => "json_object"})
+
+    with {:ok, text} <- chat(messages, opts) do
+      case parse_json(text) do
+        %{} = map -> {:ok, map}
+        nil -> {:error, :invalid_json}
+      end
+    end
+  end
+
+  @doc "Extracts the first JSON object from a model reply, tolerating fences/prose."
+  def parse_json(text) when is_binary(text) do
+    text
+    |> String.replace(~r/^```[a-zA-Z]*\s*/m, "")
+    |> String.replace(~r/```$/m, "")
+    |> String.trim()
+    |> extract_json_object()
+    |> case do
+      nil ->
+        nil
+
+      json ->
+        case Jason.decode(json) do
+          {:ok, %{} = map} -> map
+          _other -> nil
+        end
+    end
+  end
+
+  def parse_json(_text), do: nil
 
   @doc """
   Builds a vision message (text + image) compatible with OpenAI-style APIs.
@@ -191,22 +234,57 @@ defmodule Xpressbus.AI do
     is_binary(value) and String.trim(value) != ""
   end
 
+  defp request_with_attempts(config, api_key, base_url, model, messages, opts, attempts) do
+    case request(config, api_key, base_url, model, messages, opts) do
+      {:error, {:http_status, status, _body}}
+      when attempts > 1 and (status == 408 or status == 409 or status == 429 or status >= 500) ->
+        Process.sleep(min(300 * (2 - attempts + 1), 1_000))
+        request_with_attempts(config, api_key, base_url, model, messages, opts, attempts - 1)
+
+      {:error, {:request_failed, _exception}} when attempts > 1 ->
+        Process.sleep(250)
+        request_with_attempts(config, api_key, base_url, model, messages, opts, attempts - 1)
+
+      other ->
+        other
+    end
+  end
+
   defp request(config, api_key, base_url, model, messages, opts) do
     url = String.trim_trailing(base_url, "/") <> "/chat/completions"
 
-    body = %{
-      "model" => model,
-      "messages" => messages,
-      "temperature" => Keyword.get(opts, :temperature, config.temperature),
-      "max_tokens" => Keyword.get(opts, :max_tokens, config.max_tokens)
-    }
+    body =
+      %{
+        "model" => model,
+        "messages" => messages,
+        "temperature" => Keyword.get(opts, :temperature, config.temperature),
+        "max_tokens" => Keyword.get(opts, :max_tokens, config.max_tokens)
+      }
+      |> maybe_put("response_format", Keyword.get(opts, :response_format))
+      |> maybe_put("top_p", Keyword.get(opts, :top_p))
+      |> maybe_put("seed", Keyword.get(opts, :seed))
+      |> maybe_put("plugins", Keyword.get(opts, :plugins))
+      |> Map.merge(extra_body(opts))
+
+    headers = [
+      {"authorization", "Bearer " <> api_key},
+      {"content-type", "application/json"}
+    ]
+
+    headers =
+      if openrouter?(base_url) do
+        headers ++
+          [
+            {"http-referer", "https://www.komiuta.com"},
+            {"x-title", "Chyllz AI by KOMIUTA"}
+          ]
+      else
+        headers
+      end
 
     request_options =
       [
-        headers: [
-          {"authorization", "Bearer " <> api_key},
-          {"content-type", "application/json"}
-        ],
+        headers: headers,
         json: body,
         receive_timeout: Keyword.get(opts, :timeout, config.timeout),
         connect_options: [timeout: 5_000],
@@ -260,6 +338,28 @@ defmodule Xpressbus.AI do
   end
 
   defp normalize_content(_content), do: :error
+
+  defp extra_body(opts) do
+    case Keyword.get(opts, :extra_body) do
+      %{} = extra -> extra
+      _other -> %{}
+    end
+  end
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, _key, ""), do: map
+  defp maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  defp openrouter?(url) when is_binary(url), do: String.contains?(url, "openrouter.ai")
+
+  defp extract_json_object(text) do
+    with {start, _length} <- :binary.match(text, "{"),
+         {last, _length} <- text |> :binary.matches("}") |> List.last() do
+      binary_part(text, start, last - start + 1)
+    else
+      _other -> nil
+    end
+  end
 
   # Only a short, non-sensitive summary of an error body is ever kept.
   defp summarize(body) when is_binary(body), do: String.slice(body, 0, 300)

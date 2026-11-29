@@ -18,7 +18,16 @@ defmodule Xpressbus.TravelAssistant do
 
   alias Xpressbus.Chyllz
   alias Xpressbus.AI
-  alias Xpressbus.TravelAssistant.{Local, Money, Prompt, Receipt}
+
+  alias Xpressbus.TravelAssistant.{
+    ExternalSources,
+    Knowledge,
+    Local,
+    Money,
+    Prompt,
+    Receipt,
+    Verifier
+  }
 
   @max_message_length 1_000
 
@@ -70,12 +79,9 @@ defmodule Xpressbus.TravelAssistant do
         local_reply(local)
 
       Keyword.get(opts, :use_ai, true) and tab in ["chat", "food"] and provider_configured?() ->
-        case ai_chat(tab, prompt, history, context, opts) do
-          {:ok, text} ->
-            %{text: text, cards: [], action: nil, source: :ai}
-
-          {:error, _reason} ->
-            local_reply(local, degraded: true)
+        case grounded_ai_reply(tab, prompt, history, context, opts) do
+          {:ok, reply} -> reply
+          {:error, _reason} -> local_reply(local, degraded: true)
         end
 
       true ->
@@ -249,10 +255,105 @@ defmodule Xpressbus.TravelAssistant do
     end
   end
 
-  defp ai_chat(tab, prompt, history, context, opts) do
+  defp grounded_ai_reply(tab, prompt, history, context, opts) do
+    site = Knowledge.site_context(prompt, context, history: history)
+
+    external =
+      if external_enabled?(opts) do
+        ExternalSources.load(prompt, context, history: history)
+      else
+        %{sources: [], unavailable: [], location: nil}
+      end
+
+    grounding = %{site: site, external: external}
+
+    case ai_chat(tab, prompt, history, site, external, opts) do
+      {:ok, raw} ->
+        case Verifier.verify(raw, grounding) do
+          {:ok, verified} ->
+            {:ok,
+             %{
+               text: verified.text,
+               cards: [],
+               action: nil,
+               source: :ai,
+               confidence: verified.confidence,
+               citations: verified.sources
+             }}
+
+          {:error, reason} ->
+            repair_ai_reply(tab, prompt, history, site, external, raw, reason, grounding, opts)
+        end
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp repair_ai_reply(tab, prompt, history, site, external, previous, reason, grounding, opts) do
+    messages =
+      Prompt.repair_messages(history, prompt, site, external, previous, reason,
+        page: Keyword.get(opts, :page, "Chyllz"),
+        tab: tab
+      )
+
+    case AI.chat(messages,
+           max_tokens: 700,
+           temperature: 0.15,
+           max_attempts: 1,
+           response_format: %{"type" => "json_object"}
+         ) do
+      {:ok, raw} ->
+        case Verifier.verify(raw, grounding) do
+          {:ok, verified} ->
+            {:ok,
+             %{
+               text: verified.text,
+               cards: [],
+               action: nil,
+               source: :ai,
+               confidence: verified.confidence,
+               citations: verified.sources
+             }}
+
+          {:error, _reason} ->
+            {:error, :verification_failed}
+        end
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp ai_chat(tab, prompt, history, site, external, opts) do
     page = Keyword.get(opts, :page, "Chyllz")
-    messages = Prompt.chat_messages(history, prompt, context, page: page, tab: tab)
-    AI.chat(messages, max_tokens: 700)
+    messages = Prompt.grounded_messages(history, prompt, site, external, page: page, tab: tab)
+
+    options = [
+      max_tokens: 700,
+      temperature: 0.2,
+      max_attempts: Keyword.get(opts, :max_attempts, 2),
+      response_format: %{"type" => "json_object"}
+    ]
+
+    case AI.chat(messages, options) do
+      # Some OpenAI-compatible gateways reject response_format. Retry once in
+      # plain-text mode; the verifier still checks the result.
+      {:error, {:http_status, status, _body}}
+      when status in [400, 404, 422] ->
+        AI.chat(messages, Keyword.delete(options, :response_format))
+
+      other ->
+        other
+    end
+  end
+
+  defp external_enabled?(opts) do
+    Keyword.get_lazy(opts, :external, fn ->
+      :xpressbus
+      |> Application.get_env(:travel_assistant, [])
+      |> Keyword.get(:external, true)
+    end)
   end
 
   defp ai_vision(messages, opts) do
