@@ -15,20 +15,20 @@
         <h2 class="text-xl font-black text-slate-900 tracking-tight uppercase tracking-widest">
           Tickets
         </h2>
-
+        
         <div class="flex items-center gap-3 border-l border-slate-100 pl-6">
           <div class="text-right hidden sm:block">
             <p class="text-[11px] font-black text-slate-900 leading-none">Admin User</p>
-
+            
             <p class="text-[9px] font-bold text-slate-400 uppercase mt-1">Super Admin</p>
           </div>
-
+          
           <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-[#FF4C00] font-black text-xs border-2 border-white shadow-sm">
             AD
           </div>
         </div>
       </header>
-
+      
       <main class="p-6 md:p-10">
         <section id="ticket-kpis" aria-label="Ticket KPIs" class="mb-8">
           <div class="mb-3 flex items-end justify-between gap-3">
@@ -36,95 +36,109 @@
               <p class="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
                 Ticket KPIs
               </p>
+              
               <h2 class="mt-1 text-lg font-black tracking-tight text-slate-900">
                 Refund and revenue overview
               </h2>
             </div>
+            
             <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
               All time
             </span>
           </div>
-
+          
           <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm md:p-5">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">
                   Total tickets
                 </p>
+                
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-slate-50 text-slate-500">
                   <span class="material-symbols-outlined !text-[18px]" aria-hidden="true">confirmation_number</span>
                 </span>
               </div>
+              
               <p class="mt-2 text-2xl font-black tracking-tight text-slate-900">
                 {@ticket_kpis.total}
               </p>
+              
               <p class="mt-1 text-[10px] font-bold text-slate-400">All bookings on Komiuta</p>
             </div>
-
+            
             <div class="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm md:p-5">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[9px] font-black uppercase tracking-widest text-emerald-600">
                   Confirmed
                 </p>
+                
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
                   <span class="material-symbols-outlined !text-[18px]" aria-hidden="true">check_circle</span>
                 </span>
               </div>
+              
               <p class="mt-2 text-2xl font-black tracking-tight text-slate-900">
                 {@ticket_kpis.confirmed}
               </p>
+              
               <p class="mt-1 text-[10px] font-bold text-slate-400">
                 Confirmed and pending tickets
               </p>
             </div>
-
+            
             <div class="rounded-2xl border border-red-100 bg-white p-4 shadow-sm md:p-5">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[9px] font-black uppercase tracking-widest text-red-500">
                   Cancelled
                 </p>
+                
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-red-50 text-red-500">
-                  <span class="material-symbols-outlined !text-[18px]" aria-hidden="true">cancel</span>
+                  <span class="material-symbols-outlined !text-[18px]" aria-hidden="true">close</span>
                 </span>
               </div>
+              
               <p class="mt-2 text-2xl font-black tracking-tight text-slate-900">
                 {@ticket_kpis.cancelled}
               </p>
+              
               <p class="mt-1 text-[10px] font-bold text-slate-400">
                 {@ticket_kpis.refund_count} refunds · {@ticket_kpis.refund_label}
               </p>
             </div>
-
+            
             <div class="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm md:p-5">
               <div class="flex items-center justify-between gap-3">
                 <p class="text-[9px] font-black uppercase tracking-widest text-[#FF4C00]">
                   Ticket value
                 </p>
+                
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-orange-50 text-[#FF4C00]">
                   <span class="material-symbols-outlined !text-[18px]" aria-hidden="true">payments</span>
                 </span>
               </div>
+              
               <p class="mt-2 text-2xl font-black tracking-tight text-slate-900">
                 {@ticket_kpis.gross_label}
               </p>
+              
               <p class="mt-1 text-[10px] font-bold text-slate-400">
                 Gross value of non-cancelled tickets
               </p>
             </div>
           </div>
         </section>
-
+        
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-8">
           <div>
             <h1 class="text-3xl font-black text-slate-900 tracking-tighter uppercase tracking-widest">
               Refund a ticket
             </h1>
-
+            
             <p class="text-sm font-bold text-slate-400 mt-1 tracking-wide">
               Cancel a booking, record the refund and apologise to the traveller by SMS and email.
             </p>
           </div>
-
+          
           <form
             id="admin-ticket-search-form"
             phx-change="search"
@@ -141,28 +155,28 @@
             />
           </form>
         </div>
-
+        
         <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left">
               <thead class="bg-slate-50/70">
                 <tr class="text-[10px] uppercase tracking-widest text-slate-400">
                   <th class="px-6 py-4 font-black">Ticket</th>
-
+                  
                   <th class="px-6 py-4 font-black">Passenger</th>
-
+                  
                   <th class="px-6 py-4 font-black">Route</th>
-
+                  
                   <th class="px-6 py-4 font-black">Travel date</th>
-
+                  
                   <th class="px-6 py-4 font-black">Amount</th>
-
+                  
                   <th class="px-6 py-4 font-black">Status</th>
-
+                  
                   <th class="px-6 py-4 font-black text-right">Action</th>
                 </tr>
               </thead>
-
+              
               <tbody class="divide-y divide-slate-50">
                 <%= for ticket <- @tickets do %>
                   <tr class="hover:bg-slate-50/50 transition-colors">
@@ -170,23 +184,23 @@
                       <span class="text-xs font-black text-slate-900">{ticket.ticket_id}</span>
                       <span class="block text-[10px] font-bold text-slate-400 mt-1">{ticket.company}</span>
                     </td>
-
+                    
                     <td class="px-6 py-4">
                       <span class="block text-xs font-black text-slate-900">{ticket.passenger_name ||
                         "Guest"}</span>
                       <span class="block text-[10px] font-bold text-slate-400 mt-1">{ticket.passenger_phone}</span>
                     </td>
-
+                    
                     <td class="px-6 py-4 text-xs font-bold text-slate-600">
                       {ticket.from} → {ticket.to}
                     </td>
-
+                    
                     <td class="px-6 py-4 text-xs font-bold text-slate-600">
                       {ticket.travel_date && Calendar.strftime(ticket.travel_date, "%d %b %Y")}
                     </td>
-
+                    
                     <td class="px-6 py-4 text-xs font-black text-slate-900">{ticket.price}</td>
-
+                    
                     <td class="px-6 py-4">
                       <span class={[
                         "inline-flex items-center rounded-full px-3 py-1 text-[9px] font-black uppercase tracking-widest",
@@ -195,14 +209,14 @@
                       ]}>
                         {ticket.status || "confirmed"}
                       </span>
-
+                      
                       <%= if ticket.status == "cancelled" do %>
                         <span class="block text-[10px] font-bold text-slate-400 mt-1">
                           Refunded {ticket.refund_amount && "KES #{ticket.refund_amount}"}
                         </span>
                       <% end %>
                     </td>
-
+                    
                     <td class="px-6 py-4 text-right">
                       <%= if ticket.status == "cancelled" do %>
                         <span class="text-[10px] font-bold text-slate-400">Already cancelled</span>
@@ -222,21 +236,21 @@
               </tbody>
             </table>
           </div>
-
+          
           <%= if Enum.empty?(@tickets) do %>
             <div class="px-6 py-16 text-center">
               <span class="material-symbols-outlined !text-5xl text-slate-200">confirmation_number</span>
               <p class="mt-4 text-sm font-black text-slate-500">No tickets found</p>
-
+              
               <p class="mt-1 text-xs font-bold text-slate-400">Try another search term.</p>
             </div>
           <% end %>
-
+          
           <div class="flex items-center justify-between px-6 py-4 border-t border-slate-50">
             <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">
               {@total_count} ticket(s) · page {@page} of {@total_pages}
             </p>
-
+            
             <div class="flex gap-2">
               <button
                 type="button"
@@ -247,7 +261,7 @@
               >
                 Previous
               </button>
-
+              
               <button
                 type="button"
                 phx-click="change_page"
@@ -263,7 +277,7 @@
       </main>
     </div>
   </div>
-
+  
   <%= if @selected_ticket do %>
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
       <div
@@ -278,19 +292,19 @@
             <p class="text-[10px] font-black uppercase tracking-[0.25em] text-[#FF4C00]">
               Cancel &amp; refund
             </p>
-
+            
             <h3
               id="ticket-refund-title"
               class="mt-2 text-2xl font-black tracking-tight text-slate-900"
             >
               {@selected_ticket.ticket_id}
             </h3>
-
+            
             <p class="mt-1 text-xs font-bold text-slate-400">
               {@selected_ticket.passenger_name} · {@selected_ticket.from} → {@selected_ticket.to}
             </p>
           </div>
-
+          
           <button
             type="button"
             phx-click="close_cancel"
@@ -301,14 +315,14 @@
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
-
+        
         <form id="cancel-ticket-form" phx-submit="cancel_ticket" class="mt-6 space-y-5">
           <input type="hidden" name="ticket_id" value={@selected_ticket.ticket_id} />
           <div>
             <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">
               Refund amount (KES)
             </label>
-
+            
             <input
               type="number"
               name="refund[amount]"
@@ -322,35 +336,35 @@
               Ticket price: {@selected_ticket.price}. Refund this amount back to the original payment method.
             </p>
           </div>
-
+          
           <div>
             <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">
               Reason
             </label>
-
+            
             <select
               name="refund[reason]"
               class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-bold outline-none transition focus:border-slate-300 focus:bg-white"
             >
               <option value="Customer request">Customer request</option>
-
+              
               <option value="Operator cancelled the trip">Operator cancelled the trip</option>
-
+              
               <option value="Schedule change">Schedule change</option>
-
+              
               <option value="Payment issue">Payment issue</option>
-
+              
               <option value="Goodwill">Goodwill / service recovery</option>
-
+              
               <option value="Other">Other</option>
             </select>
           </div>
-
+          
           <div>
             <label class="mb-2 block text-[10px] font-black uppercase tracking-widest text-slate-500">
               Refund reference (optional)
             </label>
-
+            
             <input
               type="text"
               name="refund[reference]"
@@ -358,20 +372,20 @@
               class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-bold outline-none transition focus:border-slate-300 focus:bg-white"
             />
           </div>
-
+          
           <div class="rounded-2xl border border-orange-100 bg-orange-50 p-4">
             <p class="text-[11px] font-bold leading-relaxed text-slate-700">
               The traveller will receive an apology by email and SMS with the refund details.
               The ticket will be marked cancelled and the payment refunded.
             </p>
-
+            
             <%= if !@sms_configured do %>
               <p class="mt-2 text-[10px] font-black uppercase tracking-widest text-amber-700">
                 SMS gateway not configured — email will still be sent.
               </p>
             <% end %>
           </div>
-
+          
           <div class="flex gap-3 pt-1">
             <button
               type="button"
@@ -380,7 +394,7 @@
             >
               Keep ticket
             </button>
-
+            
             <button
               type="submit"
               class="flex-1 rounded-xl bg-[#FF4C00] py-3.5 text-xs font-black uppercase tracking-widest text-white shadow-lg shadow-orange-200 hover:bg-[#E64400]"
