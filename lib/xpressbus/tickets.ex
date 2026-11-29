@@ -286,6 +286,40 @@ defmodule Xpressbus.Tickets do
   end
 
   @doc """
+  KPI totals for the admin tickets dashboard.
+
+  Prices are stored as display strings, so the value is parsed in Elixir. The
+  status counts are aggregate SQL queries; the price rows are bounded by the
+  ticket table and only two columns are selected.
+  """
+  def admin_ticket_kpis do
+    counts =
+      from(t in Ticket, group_by: t.status, select: {t.status, count(t.id)})
+      |> Repo.all()
+      |> Map.new()
+
+    gross_value =
+      from(t in Ticket, select: {t.status, t.price})
+      |> Repo.all()
+      |> Enum.reduce(0, fn {status, price}, total ->
+        if status == "cancelled", do: total, else: total + (parse_amount(price) || 0)
+      end)
+
+    refunds = refund_totals()
+
+    %{
+      total: counts |> Map.values() |> Enum.sum(),
+      confirmed:
+        Map.get(counts, "confirmed", 0) + Map.get(counts, "pending", 0) +
+          Map.get(counts, nil, 0),
+      cancelled: Map.get(counts, "cancelled", 0),
+      gross_value: gross_value,
+      refund_count: refunds.count,
+      refund_amount: refunds.amount
+    }
+  end
+
+  @doc """
   Lists all tickets.
   """
   def list_tickets do

@@ -131,11 +131,35 @@ defmodule XpressbusWeb.AdminTicketsLive do
     {tickets, total_count} =
       Tickets.paginate_admin_tickets(page, socket.assigns.page_size, search)
 
+    kpis = Tickets.admin_ticket_kpis()
+
+    kpis =
+      Map.merge(kpis, %{
+        gross_label: format_kes(kpis.gross_value),
+        refund_label: format_kes(kpis.refund_amount)
+      })
+
     socket
     |> assign(:tickets, tickets)
+    |> assign(:ticket_kpis, kpis)
     |> assign(:total_count, total_count)
     |> assign(:page, page)
     |> assign(:total_pages, max(1, ceil(total_count / socket.assigns.page_size)))
+  end
+
+  defp format_kes(amount) when is_integer(amount) do
+    "KES " <> (amount |> Integer.to_string() |> group_digits())
+  end
+
+  defp format_kes(_amount), do: "KES 0"
+
+  defp group_digits(value) do
+    value
+    |> String.graphemes()
+    |> Enum.reverse()
+    |> Enum.chunk_every(3)
+    |> Enum.join(",")
+    |> String.reverse()
   end
 
   defp default_refund_amount(ticket) do

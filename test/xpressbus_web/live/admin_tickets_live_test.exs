@@ -61,6 +61,9 @@ defmodule XpressbusWeb.AdminTicketsLiveTest do
 
     assert html =~ ticket.ticket_id
     assert html =~ "Refund a ticket"
+    assert has_element?(view, "#ticket-kpis")
+    assert html =~ "Ticket KPIs"
+    assert html =~ "Ticket value"
 
     view
     |> element("button[phx-value-ticket_id='#{ticket.ticket_id}']")
