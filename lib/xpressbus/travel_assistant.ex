@@ -1,4 +1,6 @@
 defmodule Xpressbus.TravelAssistant do
+  require Logger
+
   @moduledoc """
   Public API for the Chyllz AI travel assistant.
 
@@ -80,8 +82,12 @@ defmodule Xpressbus.TravelAssistant do
 
       Keyword.get(opts, :use_ai, true) and tab in ["chat", "food"] and provider_configured?() ->
         case grounded_ai_reply(tab, prompt, history, context, opts) do
-          {:ok, reply} -> reply
-          {:error, _reason} -> local_reply(local, degraded: true)
+          {:ok, reply} ->
+            reply
+
+          {:error, reason} ->
+            log_ai_fallback(reason)
+            local_reply(local, degraded: true)
         end
 
       true ->
@@ -254,6 +260,16 @@ defmodule Xpressbus.TravelAssistant do
         }
     end
   end
+
+  defp log_ai_fallback(reason) do
+    Logger.warning("Chyllz AI fallback: #{fallback_reason(reason)}")
+  end
+
+  defp fallback_reason({:http_status, status, _body}), do: "provider_http_#{status}"
+  defp fallback_reason(:not_configured), do: "not_configured"
+  defp fallback_reason(:verification_failed), do: "verification_failed"
+  defp fallback_reason(reason) when is_atom(reason), do: Atom.to_string(reason)
+  defp fallback_reason(_reason), do: "provider_error"
 
   defp grounded_ai_reply(tab, prompt, history, context, opts) do
     site = Knowledge.site_context(prompt, context, history: history)
