@@ -53,6 +53,13 @@ defmodule XpressbusWeb.AiTripBuilderTest do
     assert has_element?(view, "#destination-cox")
     assert has_element?(view, "#destination-rome")
     assert has_element?(view, "#destination-istanbul")
+
+    # Trending cards and the hero use real Google Places photos, with the
+    # illustration art kept behind them as a graceful fallback.
+    assert html =~ "/places/photo?ref="
+    assert length(Regex.scan(~r|/places/photo\?ref=|, html)) >= 7
+    assert has_element?(view, "#destination-cox img")
+    assert has_element?(view, "#destination-rome img")
   end
 
   test "searching a destination continues to the date-range calendar", %{conn: conn} do

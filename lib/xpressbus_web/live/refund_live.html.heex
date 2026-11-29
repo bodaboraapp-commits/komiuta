@@ -195,7 +195,9 @@
               />
               <div class="rounded-xl bg-slate-50 p-3 text-[11px] font-bold text-slate-500">
                 Completed payment confirmed by provider code
-                <span class="font-mono text-slate-800">{Xpressbus.Payments.confirmation_code(@payment)}</span>.
+                <span class="font-mono text-slate-800">{Xpressbus.Payments.confirmation_code(
+                  @payment
+                )}.</span>
                 We only settle refunds against a provider reversal code.
               </div>
               <button
@@ -207,7 +209,10 @@
               </button>
             </.form>
           <% else %>
-            <div id="refund-payment-required" class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <div
+              id="refund-payment-required"
+              class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5"
+            >
               <p class="text-xs font-black uppercase tracking-widest text-amber-900">
                 Payment confirmation required
               </p>

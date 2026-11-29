@@ -52,6 +52,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "Bangladesh",
       art: :coast,
       tag: "cox",
+      image: "/places/photo?ref=places%2FChIJtdXOGGHJrTARXuORIXlNrP4%2Fphotos%2FAV-0GLe7B58gADem5gdZsz8887RKe3fS9RdSqeDCHD2B9qg-8KzHc9TBvrKRWCuitcwOG6CmVRXNULgIH1iH-8q-RwVYNtiKSkuYuwALHrik79ApfGZXhGaOgALS2_WOTLfIVB8OOLQFc0CstUniM3QklZl-HC6V8oTF8rBbbF0_UeO9bwZWOvMc1xl6ts6mci1602gZnfqbzHc11JVw_Ei1mxMDYBORYvAps1Qzh-i0oOoh9rK5gdfRsPQDQIMnuAETKQcRA1apDQk6QDsNfnqxADDmF4ieraNokSP0SUD3v8swiuEe0F8jne5siv_6O4JPuC9iOUAYlCX5DsZDWApZK720EMBDLuogR0_a0bcNEZIZiyUpLklXfrp4jb-v0EV6Ftk2WRtdSi77bvhXos-75CYjxEtJuOX-2lls0qI7_DjEuw",
       latitude: 21.4272,
       longitude: 92.0058
     },
@@ -60,6 +61,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "Bangladesh",
       art: :coast,
       tag: "saint-martins",
+      image: "/places/photo?ref=places%2FChIJs155JcgjrjARWyUe0Y8pVbE%2Fphotos%2FAV-0GLd5RHiizjV7mEskbrdkziMNsusMspRWbfRSw65G6_3Og4BdF_G8cet_Jt9jGLDfenAO7pe7N5KMF2zrT6GNz1DfHqWtR8nab4D4ZzA00XB_BChvj1YWsKmYo5lZuf1Dk7QVlI-Wy3toX8FTYRBmpiIiCETQS0W1peCYU4T9WErbRyD5rmzDcLnE1nLsFuK0djyU2-fjaISDoW2IQNDX-nd1WcSeGQZ4wfKaXYcd-1iJB_rA4kvYTu8Djqq4oCBskg33kvjOtS0mmpgPOuOnBSUiaMGm7sazKl3OmHKDdLZUDYz0c8G8W2ctkfIanvG3S4OyeZ8LODJ2RB4s0Onx0HLBd6JBnbHHb73yjMOkRMVOKjYJmywcV8n9H_scbZcYLJDDd5_X-TJ0KYYHf_AEeK7iwaEx",
       latitude: 20.6000,
       longitude: 92.3200
     },
@@ -68,6 +70,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "Italy",
       art: :mountains,
       tag: "rome",
+      image: "/places/photo?ref=places%2FChIJrRMgU7ZhLxMRxAOFkC7I8Sg%2Fphotos%2FAV-0GLetZFY6s4-5Iks94GWEJ2iFJFEDNY3PTyHPLspRd75aAvsjfUt95kBSjANCjMeqADChvhpjRX2i63DNSs9SiTyx8e8WaKM6MgEUG9Pgnsbdb6KyKBi33ZHfGekircNYpeSchI9kkV9yQGm3P1W8BuE_nunUCZVyd7XGulDC_ze6tj_C3tUGm5xrI3wxypr5jJyLTqe7IXl_dmf0F5wUX0MYPz-Xh6JQnIiO4qAHBdgA7y-1IaIdsJxAJd9fBSuUb4JtlDiLM9lMC4Ig8NzC3xtq-DT1K6TzG4uXevdQ8-VX8pd1nI8tQYQkR0oT2yr3Z7hZSWPotuU4e65tvt9xCUA96xYav9DHHAmBSWp7wNcakv3hat0gheCeIQS3r6IUZjT9lpiL93w40cl1jb7H2Gg3R8w7KQ4",
       latitude: 41.9028,
       longitude: 12.4964
     },
@@ -76,6 +79,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "Thailand",
       art: :mountains,
       tag: "bangkok",
+      image: "/places/photo?ref=places%2FChIJaSv_6gaZ4jARnbiUVn6Z_YY%2Fphotos%2FAV-0GLcvS2pLbYZ9MZS7hE_47zBsdhm8pOkHpS624beO45LVvUyhG3GsHZbyKYCpmIl8Im_RWAhbLiazRurs_C99azSHZYXWjVt5TDCJPoITyAfaF3AOkbbIyvEVCnTft4bgETLuaZRbmCHHuihEkL_pGThHOo1k9caZuhzokPu1F_h5Vm275N2NWYLfLLYtsiXp8CPd6qlppHE9JvEw22ZawYX6Hz9Pgv1sC4qoKWGacJukKIH1ba0mVTzPt8-pnUhQzp1RxxdWbNePWRzpN_T5vGaO9AcdKlIU_Os13CDkg1yoLaGohbvc6-Apg-eehrk9-SQQNFhKr7V06MPsk5OsrYqNZFH1e4TXzePUQNnXeyTQlRm3oKpQw1hzLzAbk5ByEaTfsy2mhLlZDoZ4SX76qNJngjIzJcU",
       latitude: 13.7563,
       longitude: 100.5018
     },
@@ -84,6 +88,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "United States",
       art: :savanna,
       tag: "new-york",
+      image: "/places/photo?ref=places%2FChIJ36MdVhFRwokRwzmrU---9ys%2Fphotos%2FAV-0GLfNFTZ2x_50KLUc5nrcgMv2tCtx98zVkK6GuId6OBrer1mi643-9VcGVq7GhW3o8SdeLMH9tAS96nrZojzLWAZT6MB8afsHAcW2dadn-iGzav91QeZfV2_TyfIM8XpMUP-VaUQAOajbI0p0o1TFUQ3ytCnrL2v73K2ym0te3RU_-PUzhGZgEB5a1fo4iButLKPnvRztSFJfVmH2U17t-MaZnti2LwrjcBp4gYhqHrBMdGmJm_RGvKZVAhuAwTshAiFLE0iN7xYqOJeBYtFuO6OOjmOIUU8fkPXxWgCHCZIJdWmNGB9NJ82IEFJFL82hqmhHIVjqaSl74qIxAyO0DTTJugSEnkHduEKBQM9CPhWlDfxLm07jiHWnQTZ9dqPUwVV2GHEKTCUjb2ugQ6rk7NLZ-yw",
       latitude: 40.7128,
       longitude: -74.0060
     },
@@ -92,6 +97,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "United States",
       art: :savanna,
       tag: "las-vegas",
+      image: "/places/photo?ref=places%2FChIJ69QoNDjEyIARTIMmDF0Z4kM%2Fphotos%2FAV-0GLf8wPf8LbmFVy87_xgvvXP8MoWwyNdQdA9kb2rf7SG6eLe4FK7uG4mwcEWgVu7ApK_P7JtP3Y5UafjeqOwRPDEAiOS5bBgQe9w7ApKdnZtRBZaEkEpH8Bop0g7ttDByaUdsuvav3wLYWEX5X8rB_LLyU54WyT8uOXlsmsP-n8U5dilE5b3x1WeiPzFH4LejStTf-u2nVzMuwUhXAEBJ2aUACpXh69h8zmYP8kgNwxw0vLwLjLJOlto_epxYaliE8bK0C6BG7R5Y7nEc11LfNrVSeGmiQwoL1KN0-KTK5QvBqHZCSC4BW4_EbWNoYOdRqq7588n8G5YqkZLT-PtfmGP3FAaKCv-YTYInGFE4yuqmCS855kuKy6KmFGBEeWk6S4DvdCwWLlTYVb7QogaH9OyJ3HPXUb0",
       latitude: 36.1699,
       longitude: -115.1398
     },
@@ -100,10 +106,13 @@ defmodule XpressbusWeb.AiTripBuilderLive do
       country: "Turkey",
       art: :coast,
       tag: "istanbul",
+      image: "/places/photo?ref=places%2FChIJJxwBkr65yhQRrk9EN29vbiM%2Fphotos%2FAV-0GLcXZV7I2akGs831ymQtvxsInK18lLT6VpKa8A95M2dQEXKXOey0NFM9j-2-x3Cfyktug6gwbBVm7zACSHKZA-PfaRQ7LHp4y9Mnrw_Ln5CL3KK1PneIWmYbOO6VuzSaQ7g8XzygdzMfOPu8rg0bbWxtDnnHqkFoZ6DHs8ordUqyocNBDUsSaKYRZiQzGZWutnVgXxVXi6_ZzqE9hZ0bl5bB-lv4nQ1ph0_Zjl25fEfaX9pAiR8LhTL-df1m3_FrUaoSq3EnDI72vPwzDiS-v0c6B6mRM8RArkFQDHfhuLoVp-iCvR1BM1PEymP7z0BarDMbfwavm9hrlRmxea_u0fdqZicRQUhlv0zLj3tRY32BfajyvzYY5u5rgA2Yf_ZeKSf-Je5WRMkS2w-qvkC0MNDKshNkJ_U",
       latitude: 41.0082,
       longitude: 28.9784
     }
   ]
+
+  @hero_image "/places/photo?ref=places%2FChIJtdXOGGHJrTARXuORIXlNrP4%2Fphotos%2FAV-0GLe7B58gADem5gdZsz8887RKe3fS9RdSqeDCHD2B9qg-8KzHc9TBvrKRWCuitcwOG6CmVRXNULgIH1iH-8q-RwVYNtiKSkuYuwALHrik79ApfGZXhGaOgALS2_WOTLfIVB8OOLQFc0CstUniM3QklZl-HC6V8oTF8rBbbF0_UeO9bwZWOvMc1xl6ts6mci1602gZnfqbzHc11JVw_Ei1mxMDYBORYvAps1Qzh-i0oOoh9rK5gdfRsPQDQIMnuAETKQcRA1apDQk6QDsNfnqxADDmF4ieraNokSP0SUD3v8swiuEe0F8jne5siv_6O4JPuC9iOUAYlCX5DsZDWApZK720EMBDLuogR0_a0bcNEZIZiyUpLklXfrp4jb-v0EV6Ftk2WRtdSi77bvhXos-75CYjxEtJuOX-2lls0qI7_DjEuw"
 
   @preferences [
     %{key: "adventure-travel", label: "Adventure Travel", emoji: "🏔️"},
@@ -201,6 +210,7 @@ defmodule XpressbusWeb.AiTripBuilderLive do
      |> assign(:page_robots, "noindex,follow")
      |> assign(:steps, @steps)
      |> assign(:destinations, @destinations)
+     |> assign(:hero_image, @hero_image)
      |> assign(:preferences, @preferences)
      |> assign(:parties, @parties)
      |> assign(:budgets, @budgets)

@@ -409,7 +409,14 @@
             
             <div class="relative hidden overflow-hidden rounded-[24px] lg:block">
               <.trip_art variant={:mountains} tag="ai-builder-hero" class="h-[252px] w-full" />
-              <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent">
+              <img
+                src={@hero_image}
+                alt="Tropical beach destination"
+                class="absolute inset-0 h-full w-full object-cover"
+                fetchpriority="high"
+                onerror="this.style.display='none'"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent">
               </div>
               
               <p class="absolute bottom-4 left-4 right-4 text-xs font-black text-white">
@@ -444,6 +451,16 @@
                     tag={"builder-" <> destination.tag}
                     class="absolute inset-0 h-full w-full"
                   />
+                  <%= if destination[:image] do %>
+                    <img
+                      src={destination.image}
+                      alt={"#{destination.name}, #{destination.country}"}
+                      class="absolute inset-0 h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                      onerror="this.style.display='none'"
+                    />
+                  <% end %>
                   <span class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent"></span>
                   <span class="absolute inset-x-3 bottom-3 text-white">
                     <span class="flex items-center gap-1 text-xs font-black">
