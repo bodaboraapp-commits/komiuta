@@ -10,7 +10,7 @@ defmodule XpressbusWeb.QRCode do
   Builds a QR code for `payload` and returns `{:safe, svg}` for direct HEEx
   interpolation, or `nil` when the payload is too long for the encoder.
 
-  Accepts the same options as `Xpressbus.QR.svg/2` (`:aria_label`, `:size`).
+  Accepts the same options as `Xpressbus.QR.svg/2` (`:aria_label`, `:size`, `:quiet_zone`).
   """
   @spec svg(binary(), keyword()) :: {:safe, binary()} | nil
   def svg(payload, opts \\ []) when is_binary(payload) do

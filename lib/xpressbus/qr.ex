@@ -86,6 +86,7 @@ defmodule Xpressbus.QR do
   Encodes `payload` and returns `{:ok, svg}`. Options:
 
     * `:size` - pixel size of the rendered SVG (default: 100% responsive)
+    * `:quiet_zone` - white border in modules (default: 4; use 6+ for on-screen scanning)
     * `:aria_label` - accessible label for the image
   """
   @spec svg(binary(), keyword()) :: {:ok, binary()} | {:error, :too_long}

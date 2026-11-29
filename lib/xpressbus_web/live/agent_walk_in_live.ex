@@ -26,6 +26,7 @@ defmodule XpressbusWeb.AgentWalkInLive do
          |> assign(:operator, operator)
          |> assign(:buses, buses)
          |> assign(:selected_bus, nil)
+         |> assign(:qr_fullscreen, false)
          |> assign(:walkin_url, nil)
          |> assign(:walkin_qr, nil)
          |> assign(:expires_at, nil)}
@@ -47,16 +48,25 @@ defmodule XpressbusWeb.AgentWalkInLive do
         {:noreply,
          socket
          |> assign(:selected_bus, bus)
+         |> assign(:qr_fullscreen, false)
          |> assign(:walkin_url, url)
-         |> assign(:walkin_qr, QRCode.svg(url, aria_label: "Walk-in booking QR", size: 280))
+         |> assign(
+           :walkin_qr,
+           QRCode.svg(url, aria_label: "Walk-in booking QR", size: nil, quiet_zone: 6)
+         )
          |> assign(:expires_at, DateTime.add(DateTime.utc_now(), 48, :hour))}
     end
+  end
+
+  def handle_event("toggle_qr_fullscreen", _params, socket) do
+    {:noreply, assign(socket, :qr_fullscreen, !socket.assigns.qr_fullscreen)}
   end
 
   def handle_event("close_qr", _params, socket) do
     {:noreply,
      socket
      |> assign(:selected_bus, nil)
+     |> assign(:qr_fullscreen, false)
      |> assign(:walkin_url, nil)
      |> assign(:walkin_qr, nil)
      |> assign(:expires_at, nil)}
