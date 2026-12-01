@@ -115,8 +115,35 @@
 
       <%= if !@qr_fullscreen do %>
         <div class="mt-4 rounded-2xl bg-slate-50 p-3">
-          <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Or share this link</p>
-          <p id="walk-in-url" class="mt-1 break-all font-mono text-[11px] font-bold text-slate-700">{@walkin_url}</p>
+          <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Share this booking</p>
+          <div class="mt-2.5 grid grid-cols-3 gap-2">
+            <a
+              id="walk-in-share-whatsapp"
+              href={whatsapp_url(@selected_bus, @walkin_url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-2 py-2.5 text-[9px] font-black uppercase tracking-widest text-white transition hover:brightness-95"
+            >
+              <span class="material-symbols-outlined !text-[16px]">chat</span> WhatsApp
+            </a>
+            <a
+              id="walk-in-share-email"
+              href={email_url(@selected_bus, @walkin_url)}
+              class="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-2 py-2.5 text-[9px] font-black uppercase tracking-widest text-white transition hover:bg-black"
+            >
+              <span class="material-symbols-outlined !text-[16px]">mail</span> Email
+            </a>
+            <button
+              id="walk-in-copy-link"
+              type="button"
+              phx-hook=".CopyWalkInLink"
+              data-url={@walkin_url}
+              class="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-[9px] font-black uppercase tracking-widest text-slate-700 transition hover:border-slate-300"
+            >
+              <span class="material-symbols-outlined !text-[16px]">link</span>
+              <span data-copy-label>Copy link</span>
+            </button>
+          </div>
         </div>
       <% end %>
 
@@ -126,6 +153,38 @@
       </div>
     </div>
   </div>
+
+  <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyWalkInLink">
+    export default {
+      mounted() {
+        this.onClick = async () => {
+          try {
+            await navigator.clipboard.writeText(this.el.dataset.url)
+          } catch (_error) {
+            const textarea = document.createElement("textarea")
+            textarea.value = this.el.dataset.url
+            textarea.setAttribute("readonly", "")
+            textarea.style.position = "fixed"
+            textarea.style.opacity = "0"
+            document.body.appendChild(textarea)
+            textarea.select()
+            document.execCommand("copy")
+            textarea.remove()
+          }
+
+          const label = this.el.querySelector("[data-copy-label]")
+          if (!label) return
+          label.textContent = "Copied"
+          window.setTimeout(() => (label.textContent = "Copy link"), 1800)
+        }
+
+        this.el.addEventListener("click", this.onClick)
+      },
+      destroyed() {
+        this.el.removeEventListener("click", this.onClick)
+      }
+    }
+  </script>
 
   <script :type={Phoenix.LiveView.ColocatedHook} name=".WalkInWakeLock">
     export default {

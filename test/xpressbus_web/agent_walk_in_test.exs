@@ -100,8 +100,10 @@ defmodule XpressbusWeb.AgentWalkInTest do
     view |> element("#walk-in-show-#{bus.id}") |> render_click()
 
     assert has_element?(view, "#walk-in-qr")
-    assert has_element?(view, "#walk-in-url")
-    assert render(view) =~ "/walk-in/"
+    assert has_element?(view, "#walk-in-share-whatsapp")
+    assert has_element?(view, "#walk-in-share-email")
+    assert has_element?(view, "#walk-in-copy-link")
+    refute has_element?(view, "#walk-in-url")
   end
 
   test "an invalid token does not open a booking", %{conn: conn} do

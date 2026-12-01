@@ -75,6 +75,20 @@ defmodule XpressbusWeb.AgentWalkInLive do
      |> assign(:expires_at, nil)}
   end
 
+  defp share_message(bus, url) do
+    "Book a seat on #{bus.from} to #{bus.to} (#{format_date(bus.travel_date)}, #{bus.departure}) with KOMIUTA: #{url}"
+  end
+
+  defp whatsapp_url(bus, url) do
+    "https://wa.me/?text=" <> URI.encode_www_form(share_message(bus, url))
+  end
+
+  defp email_url(bus, url) do
+    subject = URI.encode_www_form("KOMIUTA booking — #{bus.from} to #{bus.to}")
+    body = URI.encode_www_form(share_message(bus, url))
+    "mailto:?subject=#{subject}&body=#{body}"
+  end
+
   defp money(nil), do: "—"
   defp money(value), do: to_string(value)
 
