@@ -98,7 +98,14 @@
         !@qr_fullscreen && "max-w-[min(76vw,340px)]"
       ]}>
         <div id="walk-in-qr" class="w-full [&>svg]:block [&>svg]:h-auto [&>svg]:w-full">
-          {@walkin_qr}
+          <%= if @qr_error do %>
+            <div id="walk-in-qr-error" class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+              <p class="text-xs font-black uppercase tracking-widest text-amber-900">QR unavailable</p>
+              <p class="mt-2 text-xs font-bold text-amber-800">Use the share link below, or contact support.</p>
+            </div>
+          <% else %>
+            {@walkin_qr}
+          <% end %>
         </div>
       </div>
 

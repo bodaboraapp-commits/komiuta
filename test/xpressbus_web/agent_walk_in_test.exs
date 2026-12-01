@@ -61,6 +61,7 @@ defmodule XpressbusWeb.AgentWalkInTest do
     bus = bus_fixture(operator)
 
     token = AgentWalkIn.sign(agent, bus)
+    assert String.length(token) <= 80
     assert {:ok, %{"bus_id" => bus_id, "agent_id" => agent_id}} = Token.verify(token)
     assert bus_id == bus.id
     assert agent_id == agent.id
@@ -73,6 +74,12 @@ defmodule XpressbusWeb.AgentWalkInTest do
     assert location =~ "bus_id=#{bus.id}"
     assert location =~ "walkin=#{token}"
     assert location =~ "date=#{bus.travel_date}"
+
+    # Keep the QR URL short so it renders as a low-density, phone-scannable QR.
+    qr_url = AgentWalkIn.public_url(token)
+    assert String.length(qr_url) <= 110
+    assert {:ok, %{version: version}} = Xpressbus.QR.encode(qr_url)
+    assert version <= 6
 
     {:ok, view, _html} = live(conn, location)
     assert has_element?(view, "#seat-picker-title")

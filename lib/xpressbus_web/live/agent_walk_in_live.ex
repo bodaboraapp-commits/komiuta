@@ -29,6 +29,8 @@ defmodule XpressbusWeb.AgentWalkInLive do
          |> assign(:qr_fullscreen, false)
          |> assign(:walkin_url, nil)
          |> assign(:walkin_qr, nil)
+         |> assign(:qr_error, false)
+         |> assign(:qr_error, false)
          |> assign(:expires_at, nil)}
 
       _ ->
@@ -69,6 +71,7 @@ defmodule XpressbusWeb.AgentWalkInLive do
      |> assign(:qr_fullscreen, false)
      |> assign(:walkin_url, nil)
      |> assign(:walkin_qr, nil)
+     |> assign(:qr_error, false)
      |> assign(:expires_at, nil)}
   end
 
