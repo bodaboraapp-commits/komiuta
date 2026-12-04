@@ -45,6 +45,7 @@ function initSmsLogin(root) {
   let confirmationResult = null
   let otpAbortController = null
   let visibleRecaptcha = false
+  let sendTimer = null
 
   try {
     const app = initializeApp(config, "komiuta-sms")
@@ -91,6 +92,11 @@ function initSmsLogin(root) {
 
     setBusy(true)
     setStatus("Sending your SMS code…")
+    sendTimer = window.setTimeout(() => {
+      if (!confirmationResult) {
+        setStatus("Still waiting for the security check or SMS provider. Complete the reCAPTCHA prompt, or use email/Google sign-in.", "error")
+      }
+    }, 15000)
     listenForSmsOtp(phone)
 
     try {
@@ -99,6 +105,8 @@ function initSmsLogin(root) {
       }
 
       confirmationResult = await signInWithPhoneNumber(auth, phone, verifier)
+      if (sendTimer) window.clearTimeout(sendTimer)
+      sendTimer = null
 
       codeStep.classList.remove("hidden")
       sendButton.classList.add("hidden")
@@ -106,10 +114,18 @@ function initSmsLogin(root) {
       setStatus(`Code sent to ${displayPhone(phone)}. Enter the 6-digit code from the SMS.`, "success")
       codeInput.focus()
     } catch (error) {
+      if (sendTimer) window.clearTimeout(sendTimer)
+      sendTimer = null
       stopSmsOtpListener()
 
       if (isSecurityError(error)) {
         await enableVisibleRecaptcha()
+      } else if (isBillingError(error)) {
+        setStatus(
+          "Firebase SMS is unavailable because Blaze billing is not enabled for the komiuta project. Enable it in Firebase Console → Usage and billing, or use Google/email sign-in.",
+          "error"
+        )
+        await resetVerifier()
       } else if (isMalformedResponse(error)) {
         setStatus(
           "The SMS provider returned an incomplete response. Tap Send Login Code once more, or use Google sign-in.",
@@ -270,6 +286,11 @@ function initSmsLogin(root) {
 
 
 
+  function isBillingError(error) {
+    const text = ((error && error.code) || "") + " " + ((error && error.message) || "")
+    return /BILLING_NOT_ENABLED|billing-not-enabled|Blaze billing/i.test(text)
+  }
+
   function isMalformedResponse(error) {
     const code = (error && error.code) || ""
     const message = (error && error.message) || ""
@@ -324,6 +345,10 @@ function friendlyError(error) {
     "auth/code-expired": "That code has expired. Request a new SMS code.",
     "auth/missing-verification-code": "Enter the 6-digit code from the SMS.",
     "auth/network-request-failed": "Network error. Please check your connection and try again.",
+  }
+
+  if (isBillingError(error)) {
+    return "Firebase SMS is unavailable because Blaze billing is not enabled for the komiuta project. Enable it in Firebase Console → Usage and billing, or use Google/email sign-in."
   }
 
   if (isMalformedResponse(error)) {
