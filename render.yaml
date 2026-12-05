@@ -9,7 +9,6 @@ services:
     branch: phoenix-app
     autoDeploy: true
     domains:
-      - www.komiuta.com
       - komiuta.com
       - agent.komiuta.com
     healthCheckPath: /
